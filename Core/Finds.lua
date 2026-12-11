@@ -8,6 +8,7 @@ local BIND_ON_PICKUP = 1
 local BIND_ON_EQUIP = 2
 local RETRIES = 3
 local FIND_COOLDOWN = 10
+local IGNORED = { [20725] = true }
 
 local patterns = {}
 local lastFind = {}
@@ -36,6 +37,10 @@ end
 
 local function qualityOf(link)
     return TG.LinkQuality(link, 0)
+end
+
+local function ignored(link)
+    return IGNORED[tonumber(link:match("item:(%d+)"))] == true
 end
 
 function Finds.BindText(bind)
@@ -113,6 +118,7 @@ function Finds:OnChatLoot(_, msg)
         if msg:match(p) then mine = true break end
     end
     if not mine then return end
+    if ignored(link) then return end
     if qualityOf(link) < cfg().quality then return end
     send(link, 1)
 end
@@ -125,7 +131,7 @@ end
 function Finds:OnFind(sender, data)
     if type(data) ~= "table" or type(data.i) ~= "string" then return end
     local link = TG.ItemLink(data.i)
-    if not link then return end
+    if not link or ignored(link) then return end
     if lastFind[sender] and GetTime() - lastFind[sender] < FIND_COOLDOWN then return end
     lastFind[sender] = GetTime()
     local quality = tonumber(data.q) or qualityOf(link)
